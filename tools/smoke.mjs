@@ -6,13 +6,14 @@ import { Script } from 'node:vm';
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const [index, base, theme] = await Promise.all(['index.html', 'base.html', 'theme.css'].map(name => readFile(resolve(root, name), 'utf8')));
 for (const [name, html] of [['index.html', index], ['base.html', base]]) {
-  const inline = html.match(/<script>\s*([\s\S]*?)<\/script>/);
-  if (!inline) throw new Error(`${name} has no inline application script`);
-  new Script(inline[1], { filename: name });
+  const scripts = [...html.matchAll(/<script>\s*([\s\S]*?)<\/script>/g)];
+  if (!scripts.length) throw new Error(`${name} has no inline application script`);
+  for (const [, script] of scripts) new Script(script, { filename: name });
 }
 const checks = [
   ['same-origin base file', index.includes("fetch('./base.html'")],
-  ['all three layer controls', ['devTab', 'impactTab', 'compTab'].every(id => base.includes(`id="${id}"`))],
+  ['all four layer controls', ['devTab', 'impactTab', 'soldTab', 'listedTab'].every(id => base.includes(`id="${id}"`))],
+  ['comp filter controls', ['fcLocation', 'fcUnits', 'fcTolerance', 'fcSort'].every(id => base.includes(`id="${id}"`))],
   ['CSV export and share controls', ['exportCsv', 'shareSearch'].every(id => base.includes(`id="${id}"`))],
   ['independent data-layer loading', base.includes('Promise.allSettled')],
   ['distance in marker details', index.includes('miles from searched property')],

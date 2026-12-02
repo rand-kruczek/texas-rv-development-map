@@ -23,3 +23,21 @@ await assert.rejects(m.fetchAll(async()=>({ok:true,headers:{get:()=>null},json:a
 let calls=0;await assert.rejects(m.fetchAll(async()=>({ok:true,headers:{get:()=>calls++?'2-3/8':'0-1/7'},json:async()=>[{id:String(calls*2)},{id:String(calls*2+1)}]}),'https://example.test',{}),/Dataset changed/);
 await assert.rejects(m.fetchAll(async()=>({ok:true,headers:{get:()=> '*/7'},json:async()=>[]}), 'https://example.test',{}),/Incomplete/);
 console.log('PASS coordinate safety, 18-month boundaries, off-market archive, short-page pagination, duplicate-page/count/error handling');
+
+const sold={record_type:'Sold',name:'Closed comp',property_type:'RV Park',units:125,sale_price:2500000,sale_date:'2025-01-01',city:'New Braunfels',county:'Comal',address:'10 Main St, TX 78130'};
+const listing={...sold,record_type:'For Sale',asking_price:3000000,listing_status:'Under Contract'};
+assert.equal(m.matchesComp(sold,'sold',{units:'100',tolerance:'25',location:'COMAL County'},now),true);
+assert.equal(m.matchesComp(sold,'sold',{units:'100',tolerance:'24'},now),false);
+assert.equal(m.matchesComp(sold,'sold',{units:'125',tolerance:'0',location:'New Braunfels 78130'},now),true);
+assert.equal(m.matchesComp({...sold,units:null},'sold',{units:'125'},now),false);
+assert.equal(m.matchesComp(sold,'listed',{},now),false);
+assert.equal(m.matchesComp(sold,'sold',{soldPeriod:'recent'},now),false);
+assert.equal(m.matchesComp(listing,'listed',{listingStatus:'current'},now),true);
+assert.equal(m.matchesComp({...listing,listing_status:'Withdrawn'},'listed',{listingStatus:'current'},now),false);
+assert.equal(m.matchesComp({...listing,listing_status:'Withdrawn'},'listed',{listingStatus:'archive'},now),true);
+assert.equal(m.pricePerUnit(sold),20000);
+assert.equal(m.pricePerUnit(listing),24000);
+assert.equal(m.pricePerUnit({...sold,units:0}),null);
+assert.equal(m.compareComps('sold',{sort:'ppu'},false)(sold,{...sold,sale_price:null}),-1);
+assert.equal(m.compareComps('sold',{sort:'units',units:'100'},true)({...sold,units:100,_distance:10},{...sold,_distance:1}),-1);
+console.log('PASS comp layers, combined location and unit filters, listing modes, sale dates and sorts');

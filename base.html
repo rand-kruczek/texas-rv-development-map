@@ -34,7 +34,8 @@ header{background:var(--navy);color:#fff;padding:15px 18px}h1{font-size:20px;mar
   <div class="tabs" role="group" aria-label="Map layers">
     <button id="devTab" class="tab on" type="button" aria-pressed="true"><span class="check" aria-hidden="true"></span>RV / Mobile Home Developments</button>
     <button id="impactTab" class="tab" type="button" aria-pressed="false"><span class="check" aria-hidden="true"></span>RV Market Impacts</button>
-    <button id="compTab" class="tab" type="button" aria-pressed="false"><span class="check" aria-hidden="true"></span>Sales / For-Sale Comps</button>
+    <button id="soldTab" class="tab" type="button" aria-pressed="false"><span class="check" aria-hidden="true"></span>Sales Comps</button>
+    <button id="listedTab" class="tab" type="button" aria-pressed="false"><span class="check" aria-hidden="true"></span>On-Market Comps</button>
   </div>
 </header>
 <div class="tools">
@@ -49,13 +50,23 @@ header{background:var(--navy);color:#fff;padding:15px 18px}h1{font-size:20px;mar
   <div id="fdStatusBox" class="filterbox"><label for="fdStatus">Development status</label><select id="fdStatus"><option value="all">All development statuses</option><option value="planned">Planned / proposed</option><option value="construction">Under construction</option><option value="approved">Approved / entitled</option><option value="completed">Recently completed</option></select></div>
   <div id="fiCatBox" class="filterbox off"><label for="fiCat">Impact category</label><select id="fiCat" disabled><option value="all">All impact categories</option><option value="Major Employer">Jobs / manufacturing</option><option value="Energy">Energy / LNG</option><option value="Lake">Lakes / recreation</option><option value="Highway">Infrastructure</option><option value="Tourism">Tourism</option><option value="Aerospace">Aerospace</option><option value="Data Center">Data centers</option><option value="Mining">Mining / minerals</option></select></div>
   <div id="fiDirBox" class="filterbox off"><label for="fiDir">RV impact</label><select id="fiDir" disabled><option value="all">All RV impacts</option><option>Positive</option><option>Mixed</option><option>Negative</option></select></div>
-  <div id="fcStatusBox" class="filterbox off"><label for="fcStatus">Comp status</label><select id="fcStatus" disabled><option value="all">Current listings + recent sales</option><option value="For Sale">For Sale</option><option value="Sold">Sold · last 18 months</option><option value="archive">Archive / off market</option></select></div>
-  <div id="fcTypeBox" class="filterbox off"><label for="fcType">Comp property type</label><select id="fcType" disabled><option value="all">All comp types</option><option>RV Park</option><option>Mobile Home Park</option><option>Mixed RV/MH</option></select></div>
+
+  <fieldset id="compFilters" hidden>
+    <legend>Comp filters</legend>
+    <div class="filterbox"><label for="fcLocation">Comp location</label><input id="fcLocation" type="search" placeholder="City, county, ZIP or address" maxlength="120"></div>
+    <div class="filterbox"><label for="fcUnits">Target units</label><input id="fcUnits" type="number" min="1" step="1" placeholder="Any"></div>
+    <div class="filterbox"><label for="fcTolerance">Units above or below target</label><input id="fcTolerance" type="number" min="0" step="1" value="25"></div>
+    <div class="filterbox"><label for="fcType">Comp property type</label><select id="fcType"><option value="all">All comp types</option><option>RV Park</option><option>Mobile Home Park</option><option>Mixed RV/MH</option></select></div>
+    <div class="filterbox" id="soldFilters" hidden><label for="fcSoldPeriod">Sale date</label><select id="fcSoldPeriod"><option value="all">All sale dates</option><option value="recent">Past 18 months</option></select></div>
+    <div class="filterbox" id="listedFilters" hidden><label for="fcListedStatus">Listing status</label><select id="fcListedStatus"><option value="current">On market</option><option value="all">All listings</option><option value="archive">Off market / archived</option></select></div>
+    <div class="filterbox"><label for="fcSort">Sort comps by</label><select id="fcSort"><option value="default">Default</option><option value="distance">Distance</option><option value="units">Closest to target units</option><option value="price">Price, highest first</option><option value="ppu">Price per unit, highest first</option><option value="cap">Cap rate, highest first</option><option value="date">Newest first</option></select></div>
+    <button type="button" class="secondary" id="resetComps">Reset comp filters</button>
+  </fieldset>
 </div>
-<div id="hint" class="hint">Select any combination of layers. After a search, the results panel groups records by layer first, then sorts each group by distance.</div>
-<div class="legend"><strong>Marker shapes:</strong><span class="legend-item"><i class="shape circle"></i>Developments</span><span class="legend-item"><i class="shape diamond"></i>Market impacts</span><span class="legend-item"><i class="shape square"></i>Sales / comps</span></div>
+<div id="hint" class="hint">Select any combination of layers. Comp filters can be used with the map radius search.</div>
+<div class="legend"><strong>Marker shapes:</strong><span class="legend-item"><i class="shape circle"></i>Developments</span><span class="legend-item"><i class="shape diamond"></i>Market impacts</span><span class="legend-item"><i class="shape square"></i>Sales / on-market comps</span></div>
 <div class="layout">
-  <div class="mapwrap"><div id="map"></div><div class="notice">Results inside a search radius are grouped by intelligence layer first and sorted nearest-to-farthest inside each group. Pins are sourced; some coordinates are approximate, so open the source for authoritative details.</div></div>
+  <div class="mapwrap"><div id="map"></div><div class="notice">Results are grouped by layer. Radius results default to nearest first. Pins are sourced; some coordinates are approximate, so open the source for authoritative details.</div></div>
   <aside class="side"><div class="sidehead"><div class="sidehead-top"><div><strong id="heading">Selected Texas intelligence</strong><span id="sub">Loading…</span></div><div class="side-actions"><button id="exportCsv" type="button" title="Download the currently shown results as a spreadsheet" disabled>Export CSV</button><button id="refreshData" type="button">Refresh data</button><button id="shareSearch" type="button" title="Copy a link to this map view">Copy link</button></div></div><div id="loadNotice" class="load-notice" role="status" hidden><span id="loadMessage"></span><button id="retryData" type="button">Retry</button></div></div><div id="dataStatus" role="status" class="data-status"></div><div id="results" class="results"><div class="empty">Loading database…</div></div></aside>
 </div>
 <script src="./data-utils.js"></script>
@@ -66,11 +77,22 @@ const S='https://hewvnlfvhvpzlrgxjmkd.supabase.co';
 const K='sb_publishable_AlGDP91Iam3KFlgH-gMNMw_f1gFdZtR';
 const TX=[[25.65,-106.65],[36.55,-93.45]];
 const $=id=>document.getElementById(id);
-const els={q:$('q'),rad:$('rad'),go:$('go'),clear:$('clear'),heading:$('heading'),sub:$('sub'),results:$('results'),exportCsv:$('exportCsv'),shareSearch:$('shareSearch'),loadNotice:$('loadNotice'),loadMessage:$('loadMessage'),retryData:$('retryData'),devTab:$('devTab'),impactTab:$('impactTab'),compTab:$('compTab'),fdType:$('fdType'),fdStatus:$('fdStatus'),fiCat:$('fiCat'),fiDir:$('fiDir'),fcStatus:$('fcStatus'),fcType:$('fcType'),fdTypeBox:$('fdTypeBox'),fdStatusBox:$('fdStatusBox'),fiCatBox:$('fiCatBox'),fiDirBox:$('fiDirBox'),fcStatusBox:$('fcStatusBox'),fcTypeBox:$('fcTypeBox')};
+const els=Object.fromEntries([
+  'q','rad','go','clear','heading','sub','results','exportCsv','shareSearch','loadNotice','loadMessage','retryData',
+  'devTab','impactTab','soldTab','listedTab','fdType','fdStatus','fiCat','fiDir','fcType','fdTypeBox','fdStatusBox',
+  'fiCatBox','fiDirBox','fcLocation','fcUnits','fcTolerance','fcSoldPeriod','fcListedStatus','fcSort'
+].map(id=>[id,$(id)]));
+const layerButtons={dev:els.devTab,impact:els.impactTab,sold:els.soldTab,listed:els.listedTab};
+const compFields={
+  compLocation:[els.fcLocation,''],compUnits:[els.fcUnits,''],compTolerance:[els.fcTolerance,'25'],
+  compType:[els.fcType,'all'],soldPeriod:[els.fcSoldPeriod,'all'],listingStatus:[els.fcListedStatus,'current'],
+  compSort:[els.fcSort,'default']
+};
+const layerFields={devType:els.fdType,devStatus:els.fdStatus,impactCat:els.fiCat,impactDir:els.fiDir};
 const E=s=>String(s??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
 const M=v=>(v===null||v===undefined||v==='')?'':('$'+Number(v).toLocaleString('en-US',{maximumFractionDigits:0}));
 const D=v=>{if(!v)return'';const d=new Date(v+'T00:00:00');return Number.isNaN(d.getTime())?String(v):d.toLocaleDateString('en-US',{year:'numeric',month:'short',day:'numeric'})};
-let selected={dev:true,impact:false,comp:false},dev=[],imp=[],comps=[],center=null,circle=null,searchMarker=null,markers=[],groups={dev:[],impact:[],comp:[]};
+let selected={dev:true,impact:false,sold:false,listed:false},dev=[],imp=[],comps=[],center=null,circle=null,searchMarker=null,markers=[],groups={dev:[],impact:[],comp:[]};
 const map=L.map('map',{minZoom:5}).fitBounds(TX);
 const street=L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'&copy; OpenStreetMap contributors'}).addTo(map);
 const sat=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,attribution:'Tiles &copy; Esri'});
@@ -84,35 +106,141 @@ function typeClass(t){return t==='RV Park'?'rv':(t==='Manufactured Home Communit
 function impactClass(d){return d==='Positive'?'ppos':d==='Negative'?'pneg':'pmix'}
 function recordClass(r){return r==='Sold'?'psold':'psale'}
 function enableFilter(box,select,on){box.classList.toggle('off',!on);select.disabled=!on}
-function updateLayerUI(){for(const [k,button] of [['dev',els.devTab],['impact',els.impactTab],['comp',els.compTab]]){button.classList.toggle('on',selected[k]);button.setAttribute('aria-pressed',String(selected[k]))}enableFilter(els.fdTypeBox,els.fdType,selected.dev);enableFilter(els.fdStatusBox,els.fdStatus,selected.dev);enableFilter(els.fiCatBox,els.fiCat,selected.impact);enableFilter(els.fiDirBox,els.fiDir,selected.impact);enableFilter(els.fcStatusBox,els.fcStatus,selected.comp);enableFilter(els.fcTypeBox,els.fcType,selected.comp)}
-function updateFilterDisclosure(){const panel=$('filtersPanel'),expanded=!panel.classList.contains('collapsed'),active=[els.fdType,els.fdStatus,els.fiCat,els.fiDir,els.fcStatus,els.fcType].filter(el=>el.value!=='all').length;$('toggleFilters').setAttribute('aria-expanded',String(expanded));$('filterToggleLabel').textContent=(expanded?'Hide':'Show')+' filters'+(active?' · '+active+' active':'')}
+function updateLayerUI(){
+  for(const [key,button] of Object.entries(layerButtons)){
+    button.classList.toggle('on',selected[key]);
+    button.setAttribute('aria-pressed',String(selected[key]));
+  }
+  enableFilter(els.fdTypeBox,els.fdType,selected.dev);
+  enableFilter(els.fdStatusBox,els.fdStatus,selected.dev);
+  enableFilter(els.fiCatBox,els.fiCat,selected.impact);
+  enableFilter(els.fiDirBox,els.fiDir,selected.impact);
+  $('compFilters').hidden=!(selected.sold||selected.listed);
+  $('soldFilters').hidden=!selected.sold;
+  $('listedFilters').hidden=!selected.listed;
+  els.fcTolerance.disabled=!els.fcUnits.value;
+  updateFilterDisclosure();
+}
+function updateFilterDisclosure(){
+  const expanded=!$('filtersPanel').classList.contains('collapsed');
+  const active=Object.values(layerFields).filter(el=>!el.disabled&&el.value!=='all').length;
+  const compActive=Object.values(compFields).filter(([el,value])=>!el.disabled&&!el.closest('[hidden]')&&el.value.trim()!==value).length;
+  $('toggleFilters').setAttribute('aria-expanded',String(expanded));
+  $('filterToggleLabel').textContent=(expanded?'Hide':'Show')+' filters'+(active+compActive?' · '+(active+compActive)+' active':'');
+}
 if(matchMedia('(max-width: 520px)').matches)$('filtersPanel').classList.add('collapsed');$('toggleFilters').addEventListener('click',()=>{$('filtersPanel').classList.toggle('collapsed');updateFilterDisclosure()});updateFilterDisclosure();
 function filteredDev(){return dev.filter(p=>(els.fdType.value==='all'||p.property_type===els.fdType.value)&&(els.fdStatus.value==='all'||dgroup(p.status)===els.fdStatus.value))}
 function filteredImpact(){return imp.filter(p=>(els.fiCat.value==='all'||String(p.category||'').toLowerCase().includes(els.fiCat.value.toLowerCase()))&&(els.fiDir.value==='all'||p.impact_direction===els.fiDir.value))}
-function filteredComp(){return comps.filter(p=>MarketData.compMatches(p,els.fcStatus.value)&&(els.fcType.value==='all'||p.property_type===els.fcType.value))}
+function filteredComp(layer){
+  const options={
+    location:els.fcLocation.value,units:els.fcUnits.value,tolerance:els.fcTolerance.value,type:els.fcType.value,
+    soldPeriod:els.fcSoldPeriod.value,listingStatus:els.fcListedStatus.value,sort:els.fcSort.value
+  };
+  const matches=applyLocation(comps.filter(p=>MarketData.matchesComp(p,layer,options)));
+  return matches.sort(MarketData.compareComps(layer,options,Boolean(center)));
+}
 function applyLocation(arr){let out=arr.slice();if(center){out=out.filter(MarketData.hasCoordinates).map(p=>({...p,_distance:miles(center.lat,center.lng,p.latitude,p.longitude)})).filter(p=>p._distance<=Number(els.rad.value)).sort((a,b)=>a._distance-b._distance)}return out}
-function getGroups(){return{dev:selected.dev?applyLocation(filteredDev()):[],impact:selected.impact?applyLocation(filteredImpact()):[],comp:selected.comp?applyLocation(filteredComp()):[]}}
+function getGroups(){return{
+  dev:selected.dev?applyLocation(filteredDev()):[],
+  impact:selected.impact?applyLocation(filteredImpact()):[],
+  sold:selected.sold?filteredComp('sold'):[],
+  listed:selected.listed?filteredComp('listed'):[]
+}}
 function csvCell(value){let s=String(value??'').replace(/[\r\n]+/g,' ').trim();if(/^[=+@-]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"'}
-function exportVisibleResults(){const columns=['Layer','Name','Type or category','Status','Address','City','County','Distance (miles)','Price','Sites or units','Acres','Source URL'];const rows=[];for(const [layer,arr] of Object.entries(groups)){for(const p of arr){rows.push([layer==='dev'?'Development':layer==='impact'?'Market impact':'Sales / for-sale comp',p.name,p.property_type||p.category,p.status||p.record_type,p.address||p.location_label,p.city,p.county,p._distance==null?'':p._distance.toFixed(1),layer==='dev'?p.estimated_cost:layer==='comp'?(p.record_type==='Sold'?p.sale_price:p.asking_price):p.investment,p.sites||p.units,p.acres||p.acreage,p.source_url])}}if(!rows.length)return;const csv='\ufeff'+[columns,...rows].map(row=>row.map(csvCell).join(',')).join('\r\n');const link=document.createElement('a');link.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));link.download='texas-rv-market-results-'+new Date().toISOString().slice(0,10)+'.csv';document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(link.href),1000)}
-function shareViewURL(){const url=new URL(location.href);url.search='';if(center){url.searchParams.set('lat',center.lat.toFixed(6));url.searchParams.set('lng',center.lng.toFixed(6));url.searchParams.set('r',els.rad.value)}url.searchParams.set('layers',Object.keys(selected).filter(k=>selected[k]).join(','));for(const [key,el] of [['devType',els.fdType],['devStatus',els.fdStatus],['impactCat',els.fiCat],['impactDir',els.fiDir],['compStatus',els.fcStatus],['compType',els.fcType]])if(el.value!=='all')url.searchParams.set(key,el.value);return url.toString()}
+function exportVisibleResults(){
+  const columns=['Layer','Name','Type or category','Status','Address','City','County','Distance (miles)','Sale price','Asking price','Price per unit','Sites or units','Acres','NOI','Cap rate (%)','Sale date','Investment or estimated cost','Source URL'];
+  const labels={dev:'Development',impact:'Market impact',sold:'Sales comp',listed:'On-market comp'};
+  const rows=Object.entries(groups).flatMap(([layer,records])=>records.map(p=>[
+    labels[layer],p.name,p.property_type||p.category,p.listing_status||p.status||p.record_type,
+    p.address||p.location_label,p.city,p.county,p._distance?.toFixed(1),p.sale_price,p.asking_price,
+    MarketData.pricePerUnit(p)?.toFixed(2),p.sites||p.units,p.acres||p.acreage,p.noi,p.cap_rate,p.sale_date,
+    p.estimated_cost??p.investment,p.source_url
+  ]));
+  if(!rows.length)return;
+  const csv='\ufeff'+[columns,...rows].map(row=>row.map(csvCell).join(',')).join('\r\n');
+  const link=document.createElement('a');
+  link.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));
+  link.download='texas-rv-market-results-'+new Date().toISOString().slice(0,10)+'.csv';
+  document.body.append(link);link.click();link.remove();
+  setTimeout(()=>URL.revokeObjectURL(link.href),1000);
+}
+function shareViewURL(){
+  const url=new URL(location.href);
+  url.search='';
+  if(center){
+    url.searchParams.set('lat',center.lat.toFixed(6));
+    url.searchParams.set('lng',center.lng.toFixed(6));
+    url.searchParams.set('r',els.rad.value);
+  }
+  url.searchParams.set('layers',Object.keys(selected).filter(key=>selected[key]).join(','));
+  for(const [key,el] of Object.entries(layerFields))if(el.value!=='all')url.searchParams.set(key,el.value);
+  for(const [key,[el,fallback]] of Object.entries(compFields))if(el.value.trim()!==fallback)url.searchParams.set(key,el.value.trim());
+  return url.toString();
+}
 async function copyViewLink(){const value=shareViewURL(),label=els.shareSearch.textContent;try{await navigator.clipboard.writeText(value);els.shareSearch.textContent='Copied!'}catch(_){els.shareSearch.textContent='Copy from address bar';history.replaceState(null,'',value)}setTimeout(()=>els.shareSearch.textContent=label,2500)}
-function restoreSharedView(){const params=new URLSearchParams(location.search),layers=params.get('layers');if(layers){const requested=layers.split(',').filter(k=>['dev','impact','comp'].includes(k));if(requested.length)selected={dev:requested.includes('dev'),impact:requested.includes('impact'),comp:requested.includes('comp')}}const radius=Number(params.get('r'));if(Number.isFinite(radius)&&radius>=.1&&radius<=500)els.rad.value=String(radius);for(const [key,el] of [['devType',els.fdType],['devStatus',els.fdStatus],['impactCat',els.fiCat],['impactDir',els.fiDir],['compStatus',els.fcStatus],['compType',els.fcType]]){const value=params.get(key);if(value&&[...el.options].some(option=>option.value===value))el.value=value}updateLayerUI();updateFilterDisclosure();const lat=Number(params.get('lat')),lng=Number(params.get('lng'));if(params.has('lat')&&params.has('lng')&&Number.isFinite(lat)&&Number.isFinite(lng)&&lat>=25.5&&lat<=36.7&&lng>=-106.8&&lng<=-93.3){els.q.value=lat.toFixed(6)+', '+lng.toFixed(6);search()}else draw()}
+function restoreSharedView(){
+  const params=new URLSearchParams(location.search);
+  const requested=new Set((params.get('layers')||'').split(','));
+  if(requested.has('comp')){
+    const priorStatus=params.get('compStatus');
+    if(priorStatus!=='For Sale')requested.add('sold');
+    if(priorStatus!=='Sold')requested.add('listed');
+    if(priorStatus==='archive')els.fcListedStatus.value='archive';
+    if(priorStatus==='Sold')els.fcSoldPeriod.value='recent';
+  }
+  const keys=Object.keys(selected);
+  if(keys.some(key=>requested.has(key)))selected=Object.fromEntries(keys.map(key=>[key,requested.has(key)]));
+  const radius=Number(params.get('r'));
+  if(radius>=.1&&radius<=500)els.rad.value=String(radius);
+  for(const [key,el] of [...Object.entries(layerFields),...Object.entries(compFields).map(([key,[el]])=>[key,el])]){
+    const value=params.get(key);
+    if(value==null)continue;
+    if(el.tagName==='SELECT'&&![...el.options].some(option=>option.value===value))continue;
+    if(el.type==='number'&&value!==''&&!/^\d{1,7}$/.test(value))continue;
+    el.value=value.slice(0,120);
+  }
+  updateLayerUI();
+  const lat=Number(params.get('lat')),lng=Number(params.get('lng'));
+  if(params.has('lat')&&params.has('lng')&&lat>=25.5&&lat<=36.7&&lng>=-106.8&&lng<=-93.3){
+    els.q.value=lat.toFixed(6)+', '+lng.toFixed(6);
+    search();
+  }else draw();
+}
 function developmentPopup(p){return `<div class="pop"><div class="layerlabel">Development</div><h3>${E(p.name)}</h3><div><b>${E(p.property_type)}</b> • ${E(p.status)}</div><div>${E(p.address||p.city||'Texas')}</div>${p.sites?`<div><b>Sites/homes:</b> ${E(p.sites)}</div>`:''}${p.acres?`<div><b>Acres:</b> ${E(p.acres)}</div>`:''}${p.estimated_cost?`<div><b>Est. cost:</b> ${M(p.estimated_cost)}</div>`:''}${p.scope?`<div class="box">${E(p.scope)}</div>`:''}<a target="_blank" rel="noopener" href="${E(p.source_url)}">Open source →</a></div>`}
 function impactPopup(p){return `<div class="pop"><div class="layerlabel">Market Impact</div><h3>${E(p.name)}</h3><div><b>${E(p.impact_direction)} • ${E(p.impact_level)} impact</b></div><div>${E(p.category)} • ${E(p.status)}</div><div>${E(p.location_label)}</div>${p.jobs?`<div><b>Jobs/workforce:</b> ${Number(p.jobs).toLocaleString()}</div>`:''}${p.investment?`<div><b>Investment:</b> ${M(p.investment)}</div>`:''}<div class="box"><b>What is happening:</b><br>${E(p.summary)}</div><div class="box"><b>How it could affect RV owners:</b><br>${E(p.owner_impact)}</div><a target="_blank" rel="noopener" href="${E(p.source_url)}">Open source →</a></div>`}
-function compPopup(p){const sold=p.record_type==='Sold';const price=sold?(p.sale_price?M(p.sale_price):'Not disclosed'):(p.asking_price?M(p.asking_price):'Unpriced');return `<div class="pop"><div class="layerlabel">Sales / For-Sale Comp</div><h3>${E(p.name)}</h3><div><span class="pill ${recordClass(p.record_type)}">${E(p.record_type)}</span> <span class="pill ${typeClass(p.property_type)}">${E(p.property_type)}</span></div><div>${E(p.address||p.city||'Texas')}</div>${p.listing_status?`<div><b>Listing status:</b> ${E(p.listing_status)}</div>`:''}<div><b>${sold?'Sale price':'Asking price'}:</b> ${price}</div>${sold&&p.asking_price?`<div><b>Prior asking price:</b> ${M(p.asking_price)}</div>`:''}${p.units?`<div><b>Sites/units:</b> ${Number(p.units).toLocaleString()}</div>`:''}${p.acreage?`<div><b>Acreage:</b> ${E(p.acreage)}</div>`:''}${p.noi?`<div><b>${p.noi_is_implied?'Implied NOI':'NOI'}:</b> ${M(p.noi)}</div>`:''}${p.cap_rate?`<div><b>Cap rate:</b> ${Number(p.cap_rate).toFixed(2)}%</div>`:''}${p.sale_date?`<div><b>Sale date:</b> ${D(p.sale_date)}</div>`:''}${p.buyer?`<div><b>Buyer:</b> ${E(p.buyer)}</div>`:''}${p.seller?`<div><b>Seller:</b> ${E(p.seller)}</div>`:''}${p.brokerage?`<div><b>Brokerage:</b> ${E(p.brokerage)}</div>`:''}${p.notes?`<div class="box">${E(p.notes)}</div>`:''}<div><b>Last verified:</b> ${D(p.last_verified)}</div><a target="_blank" rel="noopener" href="${E(p.source_url)}">Open source →</a></div>`}
+function compPopup(p){const sold=p.record_type==='Sold';const price=sold?(p.sale_price?M(p.sale_price):'Not disclosed'):(p.asking_price?M(p.asking_price):'Unpriced');return `<div class="pop"><div class="layerlabel">${sold?"Sales Comp":"On-Market Comp"}</div><h3>${E(p.name)}</h3><div><span class="pill ${recordClass(p.record_type)}">${E(p.record_type)}</span> <span class="pill ${typeClass(p.property_type)}">${E(p.property_type)}</span></div><div>${E(p.address||p.city||'Texas')}</div>${p.listing_status?`<div><b>Listing status:</b> ${E(p.listing_status)}</div>`:''}<div><b>${sold?'Sale price':'Asking price'}:</b> ${price}</div>${MarketData.pricePerUnit(p)!=null?'<div><b>Price per unit:</b> '+M(MarketData.pricePerUnit(p))+'</div>':''}${sold&&p.asking_price?`<div><b>Prior asking price:</b> ${M(p.asking_price)}</div>`:''}${p.units?`<div><b>Sites/units:</b> ${Number(p.units).toLocaleString()}</div>`:''}${p.acreage?`<div><b>Acreage:</b> ${E(p.acreage)}</div>`:''}${p.noi?`<div><b>${p.noi_is_implied?'Implied NOI':'NOI'}:</b> ${M(p.noi)}</div>`:''}${p.cap_rate?`<div><b>Cap rate:</b> ${Number(p.cap_rate).toFixed(2)}%</div>`:''}${p.sale_date?`<div><b>Sale date:</b> ${D(p.sale_date)}</div>`:''}${p.buyer?`<div><b>Buyer:</b> ${E(p.buyer)}</div>`:''}${p.seller?`<div><b>Seller:</b> ${E(p.seller)}</div>`:''}${p.brokerage?`<div><b>Brokerage:</b> ${E(p.brokerage)}</div>`:''}${p.notes?`<div class="box">${E(p.notes)}</div>`:''}<div><b>Last verified:</b> ${D(p.last_verified)}</div><a target="_blank" rel="noopener" href="${E(p.source_url)}">Open source →</a></div>`}
 function developmentCard(p){return `<div class="card" role="button" tabindex="0" data-layer="dev" data-id="${p.id}"><div class="title">${E(p.name)}</div><div class="meta"><span class="pill ${typeClass(p.property_type)}">${E(p.property_type)}</span><span>${E(p.status)}</span>${p._distance!=null?`<span class="dist">${p._distance.toFixed(1)} mi</span>`:''}</div><div class="stats">${p.sites?`<span class="stat">${E(p.sites)} sites/homes</span>`:''}${p.acres?`<span class="stat">${E(p.acres)} acres</span>`:''}${p.estimated_cost?`<span class="stat">${M(p.estimated_cost)}</span>`:''}</div></div>`}
 function impactCard(p){return `<div class="card" role="button" tabindex="0" data-layer="impact" data-id="${p.id}"><div class="title">${E(p.name)}</div><div class="meta"><span class="pill ${impactClass(p.impact_direction)}">${E(p.impact_direction)}</span><span>${E(p.impact_level)} impact</span>${p._distance!=null?`<span class="dist">${p._distance.toFixed(1)} mi</span>`:''}</div><div class="meta">${E(p.category)} • ${E(p.status)}</div><div class="why">${E(p.owner_impact)}</div></div>`}
-function compCard(p){return `<div class="card" role="button" tabindex="0" data-layer="comp" data-id="${p.id}"><div class="title">${E(p.name)}</div><div class="meta"><span class="pill ${recordClass(p.record_type)}">${E(p.record_type)}</span><span class="pill ${typeClass(p.property_type)}">${E(p.property_type)}</span>${p._distance!=null?`<span class="dist">${p._distance.toFixed(1)} mi</span>`:''}</div>${p.listing_status?`<div class="meta">${E(p.listing_status)}</div>`:''}<div class="stats"><span class="stat">${p.record_type==='Sold'?(p.sale_price?M(p.sale_price):'Sale $ undisclosed'):(p.asking_price?M(p.asking_price):'Unpriced')}</span>${p.units?`<span class="stat">${Number(p.units).toLocaleString()} sites/units</span>`:''}${p.acreage?`<span class="stat">${E(p.acreage)} ac</span>`:''}${p.cap_rate?`<span class="stat">${Number(p.cap_rate).toFixed(2)}% cap</span>`:''}${p.noi?`<span class="stat">${p.noi_is_implied?'Implied NOI ':'NOI '}${M(p.noi)}</span>`:''}</div><div class="meta">${E(p.address||p.city||'Texas')}${p.sale_date?' • Sold '+D(p.sale_date):''}</div></div>`}
+function compCard(p){const layer=p.record_type==="Sold"?"sold":"listed";return `<div class="card" role="button" tabindex="0" data-layer="${layer}" data-id="${p.id}"><div class="title">${E(p.name)}</div><div class="meta"><span class="pill ${recordClass(p.record_type)}">${E(p.record_type)}</span><span class="pill ${typeClass(p.property_type)}">${E(p.property_type)}</span>${p._distance!=null?`<span class="dist">${p._distance.toFixed(1)} mi</span>`:''}</div>${p.listing_status?`<div class="meta">${E(p.listing_status)}</div>`:''}<div class="stats"><span class="stat">${p.record_type==='Sold'?(p.sale_price?M(p.sale_price):'Sale $ undisclosed'):(p.asking_price?M(p.asking_price):'Unpriced')}</span>${p.units?`<span class="stat">${Number(p.units).toLocaleString()} sites/units</span>`:''}${MarketData.pricePerUnit(p)!=null?`<span class="stat">${M(MarketData.pricePerUnit(p))} / unit</span>`:''}${p.acreage?`<span class="stat">${E(p.acreage)} ac</span>`:''}${p.cap_rate?`<span class="stat">${Number(p.cap_rate).toFixed(2)}% cap</span>`:''}${p.noi?`<span class="stat">${p.noi_is_implied?'Implied NOI ':'NOI '}${M(p.noi)}</span>`:''}</div><div class="meta">${E(p.address||p.city||'Texas')}${p.sale_date?' • Sold '+D(p.sale_date):''}</div></div>`}
 function markerFor(layer,p){let cls='';let popup='';if(layer==='dev'){cls='dev '+(p.property_type==='RV Park'?'rv':p.property_type==='Manufactured Home Community'?'mhc':'mixd');popup=developmentPopup(p)}else if(layer==='impact'){cls='impact '+(p.impact_direction==='Positive'?'pos':p.impact_direction==='Negative'?'neg':'mix');popup=impactPopup(p)}else{cls='comp '+(p.record_type==='Sold'?'sold':'sale');popup=compPopup(p)}const icon=L.divIcon({className:'',html:`<div class="pin ${cls}"></div>`,iconSize:[16,16],iconAnchor:[8,8]});const m=L.marker([p.latitude,p.longitude],{icon}).addTo(map).bindPopup(popup,{maxWidth:420});p._marker=m;markers.push(m)}
-function groupHtml(layer,arr){const cfg=layer==='dev'?['Developments','RV/mobile-home development pipeline',developmentCard]:layer==='impact'?['Market Impacts','Events that may affect RV demand',impactCard]:['Sales / For-Sale Comps','Active listings and recent sold comps',compCard];return `<section class="group"><div class="grouphead"><div><strong>${cfg[0]}</strong><span> — ${cfg[1]}</span></div><span>${arr.length} result${arr.length===1?'':'s'}</span></div>${arr.length?arr.map(cfg[2]).join(''):`<div class="empty">No ${cfg[0].toLowerCase()} match this radius and filter set.</div>`}</section>`}
-function draw(){groups=getGroups();markers.forEach(x=>map.removeLayer(x));markers=[];for(const [layer,arr] of Object.entries(groups))arr.forEach(p=>{if(MarketData.hasCoordinates(p))markerFor(layer,p)});const selectedCount=Object.values(selected).filter(Boolean).length;const total=Object.values(groups).reduce((n,a)=>n+a.length,0);els.exportCsv.disabled=total===0;els.heading.textContent=center?`${total} results within ${els.rad.value} miles`:`${total} selected Texas records`;els.sub.textContent=center?'Grouped by intelligence layer first; nearest-to-farthest inside each group.':`${selectedCount} layer${selectedCount===1?'':'s'} selected. Search a location to filter by radius and proximity.`;let html='';if(selected.dev)html+=groupHtml('dev',groups.dev);if(selected.impact)html+=groupHtml('impact',groups.impact);if(selected.comp)html+=groupHtml('comp',groups.comp);els.results.innerHTML=html||'<div class="empty">Select at least one intelligence layer.</div>';els.results.querySelectorAll('.card').forEach(el=>{const p=(groups[el.dataset.layer]||[]).find(p=>String(p.id)===el.dataset.id);if(p&&!MarketData.hasCoordinates(p))el.insertAdjacentHTML('beforeend','<div class="meta location-pending">Location pending verification · details available; no map pin</div>')});els.results.querySelectorAll('.card').forEach(el=>el.addEventListener('click',()=>{const layer=el.dataset.layer;const arr=groups[layer]||[];const p=arr.find(x=>String(x.id)===el.dataset.id);if(!p)return;if(MarketData.hasCoordinates(p)){map.setView([p.latitude,p.longitude],layer==='dev'?14:12);if(p._marker)p._marker.openPopup()}else{const popup=layer==='dev'?developmentPopup(p):layer==='impact'?impactPopup(p):compPopup(p);L.popup({maxWidth:420}).setLatLng(map.getCenter()).setContent(popup).openOn(map)}}));els.results.querySelectorAll('.card').forEach(el=>el.addEventListener('keydown',event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();el.click()}}))}
+function groupHtml(layer,arr){const cfg=layer==='dev'?['Developments','RV/mobile-home development pipeline',developmentCard]:layer==='impact'?['Market Impacts','Events that may affect RV demand',impactCard]:layer==='sold'?['Sales Comps','Closed transactions',compCard]:['On-Market Comps','Listing records',compCard];return `<section class="group"><div class="grouphead"><div><strong>${cfg[0]}</strong><span> — ${cfg[1]}</span></div><span>${arr.length} result${arr.length===1?'':'s'}</span></div>${arr.length?arr.map(cfg[2]).join(''):`<div class="empty">No ${cfg[0].toLowerCase()} match this radius and filter set.</div>`}</section>`}
+function draw(){groups=getGroups();markers.forEach(x=>map.removeLayer(x));markers=[];for(const [layer,arr] of Object.entries(groups))arr.forEach(p=>{if(MarketData.hasCoordinates(p))markerFor(layer,p)});const selectedCount=Object.values(selected).filter(Boolean).length;const total=Object.values(groups).reduce((n,a)=>n+a.length,0);els.exportCsv.disabled=total===0;els.heading.textContent=center?`${total} results within ${els.rad.value} miles`:`${total} selected Texas records`;els.sub.textContent=center?'Grouped by layer. Comp sorting follows your filter selection.':`${selectedCount} layer${selectedCount===1?'':'s'} selected. Search a location to filter by radius and proximity.`;let html='';if(selected.dev)html+=groupHtml('dev',groups.dev);if(selected.impact)html+=groupHtml('impact',groups.impact);if(selected.sold)html+=groupHtml('sold',groups.sold);if(selected.listed)html+=groupHtml('listed',groups.listed);els.results.innerHTML=html||'<div class="empty">Select at least one intelligence layer.</div>';els.results.querySelectorAll('.card').forEach(el=>{const p=(groups[el.dataset.layer]||[]).find(p=>String(p.id)===el.dataset.id);if(p&&!MarketData.hasCoordinates(p))el.insertAdjacentHTML('beforeend','<div class="meta location-pending">Location pending verification · details available; no map pin</div>')});els.results.querySelectorAll('.card').forEach(el=>el.addEventListener('click',()=>{const layer=el.dataset.layer;const arr=groups[layer]||[];const p=arr.find(x=>String(x.id)===el.dataset.id);if(!p)return;if(MarketData.hasCoordinates(p)){map.setView([p.latitude,p.longitude],layer==='dev'?14:12);if(p._marker)p._marker.openPopup()}else{const popup=layer==='dev'?developmentPopup(p):layer==='impact'?impactPopup(p):compPopup(p);L.popup({maxWidth:420}).setLatLng(map.getCenter()).setContent(popup).openOn(map)}}));els.results.querySelectorAll('.card').forEach(el=>el.addEventListener('keydown',event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();el.click()}}))}
 function toggleLayer(layer){const count=Object.values(selected).filter(Boolean).length;if(selected[layer]&&count===1)return;selected[layer]=!selected[layer];updateLayerUI();draw();if(center)fitSearch()}
 function fitSearch(){const pts=[[center.lat,center.lng],...Object.values(groups).flat().filter(p=>MarketData.hasCoordinates(p)).map(p=>[p.latitude,p.longitude])];if(pts.length>1)map.fitBounds(L.latLngBounds(pts),{padding:[35,35],maxZoom:12});else map.setView([center.lat,center.lng],11)}
 async function search(){const z=els.q.value.trim();if(!z){clearSearch();return}els.go.disabled=true;els.go.textContent='Searching…';try{center=await locate(z);if(circle)map.removeLayer(circle);if(searchMarker)map.removeLayer(searchMarker);searchMarker=L.marker([center.lat,center.lng],{icon:L.divIcon({className:'',html:'<div class="searchpin"></div>',iconSize:[18,18],iconAnchor:[9,9]})}).addTo(map).bindPopup(`<b>Search location</b><br>${E(center.label)}`);circle=L.circle([center.lat,center.lng],{radius:Number(els.rad.value)*1609.344,color:'#ec4899',weight:2,fillOpacity:.03}).addTo(map);draw();fitSearch();searchMarker.openPopup()}catch(err){alert(err.message+'. Try a full street address, city, ZIP, or decimal coordinates like 30.2672, -97.7431.')}finally{els.go.disabled=false;els.go.textContent='Search Selected Layers'}}
 function clearSearch(){center=null;els.q.value='';if(circle){map.removeLayer(circle);circle=null}if(searchMarker){map.removeLayer(searchMarker);searchMarker=null}draw();map.fitBounds(TX)}
-els.devTab.addEventListener('click',()=>toggleLayer('dev'));els.impactTab.addEventListener('click',()=>toggleLayer('impact'));els.compTab.addEventListener('click',()=>toggleLayer('comp'));els.go.addEventListener('click',search);els.clear.addEventListener('click',clearSearch);els.exportCsv.addEventListener('click',exportVisibleResults);els.shareSearch.addEventListener('click',copyViewLink);els.q.addEventListener('keydown',e=>{if(e.key==='Enter')search()});[els.fdType,els.fdStatus,els.fiCat,els.fiDir,els.fcStatus,els.fcType].forEach(x=>x.addEventListener('change',()=>{updateFilterDisclosure();draw();if(center)fitSearch()}));els.rad.addEventListener('change',()=>{if(center){if(circle)map.removeLayer(circle);circle=L.circle([center.lat,center.lng],{radius:Number(els.rad.value)*1609.344,color:'#ec4899',weight:2,fillOpacity:.03}).addTo(map);draw();fitSearch()}});updateLayerUI();
+for(const [layer,button] of Object.entries(layerButtons))button.addEventListener('click',()=>toggleLayer(layer));
+els.go.addEventListener('click',search);
+els.clear.addEventListener('click',clearSearch);
+els.exportCsv.addEventListener('click',exportVisibleResults);
+els.shareSearch.addEventListener('click',copyViewLink);
+els.q.addEventListener('keydown',e=>{if(e.key==='Enter')search()});
+function filtersChanged(){updateLayerUI();draw();if(center)fitSearch()}
+for(const el of Object.values(layerFields))el.addEventListener('change',filtersChanged);
+for(const [el] of Object.values(compFields))el.addEventListener(el.tagName==='SELECT'?'change':'input',filtersChanged);
+$('resetComps').addEventListener('click',()=>{
+  for(const [el,value] of Object.values(compFields))el.value=value;
+  filtersChanged();
+});
+els.rad.addEventListener('change',()=>{
+  if(!center)return;
+  if(circle)map.removeLayer(circle);
+  circle=L.circle([center.lat,center.lng],{radius:Number(els.rad.value)*1609.344,color:'#ec4899',weight:2,fillOpacity:.03}).addTo(map);
+  draw();fitSearch();
+});
+updateLayerUI();
 const h={apikey:K,Authorization:'Bearer '+K};
-const sources=[['Developments','/rest/v1/texas_park_developments?select=*'],['Market impacts','/rest/v1/texas_rv_market_impacts?select=*'],['Sales comps','/rest/v1/texas_rv_sales_comps?select=*&order=record_type.asc,name.asc']];
+const sources=[['Developments','/rest/v1/texas_park_developments?select=*'],['Market impacts','/rest/v1/texas_rv_market_impacts?select=*'],['Comp data','/rest/v1/texas_rv_sales_comps?select=*&order=record_type.asc,name.asc']];
 let restoredSharedView=false;
 let loadingData=false;
 const loadTimes={};
