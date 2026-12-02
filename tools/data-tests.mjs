@@ -26,18 +26,55 @@ console.log('PASS coordinate safety, 18-month boundaries, off-market archive, sh
 
 const sold={record_type:'Sold',name:'Closed comp',property_type:'RV Park',units:125,sale_price:2500000,sale_date:'2025-01-01',city:'New Braunfels',county:'Comal',address:'10 Main St, TX 78130'};
 const listing={...sold,record_type:'For Sale',asking_price:3000000,listing_status:'Under Contract'};
-assert.equal(m.matchesComp(sold,'sold',{units:'100',tolerance:'25',location:'COMAL County'},now),true);
-assert.equal(m.matchesComp(sold,'sold',{units:'100',tolerance:'24'},now),false);
-assert.equal(m.matchesComp(sold,'sold',{units:'125',tolerance:'0',location:'New Braunfels 78130'},now),true);
+// Legacy +/- tolerance mode (target units) still works for old shared links.
+assert.equal(m.matchesComp(sold,'sold',{target:'100',tolerance:'25',location:'COMAL County'},now),true);
+assert.equal(m.matchesComp(sold,'sold',{target:'100',tolerance:'24'},now),false);
+// Excel calculator: subject units with 0.5x-2x range.
+assert.equal(m.matchesComp(sold,'sold',{units:'100',location:'New Braunfels 78130'},now),true);
+assert.equal(m.matchesComp(sold,'sold',{units:'62'},now),false);
+assert.equal(m.matchesComp(sold,'sold',{units:'63'},now),true);
+assert.equal(m.matchesComp(sold,'sold',{units:'250'},now),true);
+assert.equal(m.matchesComp(sold,'sold',{units:'251'},now),false);
+assert.equal(m.matchesComp(sold,'sold',{units:'200',unitLow:'0.8',unitHigh:'1.2'},now),false);
 assert.equal(m.matchesComp({...sold,units:null},'sold',{units:'125'},now),false);
+assert.equal(m.matchesComp({...sold,units:null},'sold',{units:'125',includeUnknownUnits:true},now),true);
 assert.equal(m.matchesComp(sold,'listed',{},now),false);
 assert.equal(m.matchesComp(sold,'sold',{soldPeriod:'recent'},now),false);
+assert.equal(m.matchesComp(sold,'sold',{soldPeriod:'24'},now),true);
+assert.equal(m.matchesComp(sold,'sold',{soldPeriod:'12'},now),false);
 assert.equal(m.matchesComp(listing,'listed',{listingStatus:'current'},now),true);
 assert.equal(m.matchesComp({...listing,listing_status:'Withdrawn'},'listed',{listingStatus:'current'},now),false);
 assert.equal(m.matchesComp({...listing,listing_status:'Withdrawn'},'listed',{listingStatus:'archive'},now),true);
+// Property type: parks excludes land; price, cap and priced-only filters.
+assert.equal(m.matchesComp({...listing,property_type:'Land / Other'},'listed',{type:'parks'},now),false);
+assert.equal(m.matchesComp({...listing,property_type:'Land / Other'},'listed',{type:'all'},now),true);
+assert.equal(m.matchesComp(sold,'sold',{priceMin:'2600000'},now),false);
+assert.equal(m.matchesComp(sold,'sold',{priceMax:'2500000'},now),true);
+assert.equal(m.matchesComp({...sold,sale_price:null},'sold',{pricedOnly:true},now),false);
+assert.equal(m.matchesComp({...sold,sale_price:null},'sold',{priceMax:'1'},now),false);
+assert.equal(m.matchesComp(sold,'sold',{capMin:'7'},now),false);
+assert.equal(m.matchesComp({...sold,cap_rate:8.1},'sold',{capMin:'7'},now),true);
+// Scoring matches the Excel legend.
+assert.equal(m.compScore(sold,{}),null);
+assert.equal(m.compScore(sold,{units:'100'}).score,2);
+assert.equal(m.compScore(sold,{units:'100'}).rating,'Possible');
+assert.equal(m.compScore({...sold,noi:200000},{units:'100'}).rating,'Strong');
+assert.equal(m.compScore({...sold,noi:200000,acreage:10},{units:'100',acres:'30'}).score,2);
+assert.equal(m.compScore({...sold,noi:200000,acreage:10},{units:'100',acres:'5'}).rating,'Strong');
+assert.equal(m.compScore({...sold,sale_price:null,cap_rate:9},{units:'100'}).rating,'Watch');
+assert.equal(m.compScore({...listing,asking_price:null},{units:'100'}).rating,'Possible');
+assert.equal(m.matchesComp(sold,'sold',{units:'100',rating:'strong'},now),false);
+assert.equal(m.matchesComp(sold,'sold',{units:'100',rating:'possible'},now),true);
 assert.equal(m.pricePerUnit(sold),20000);
 assert.equal(m.pricePerUnit(listing),24000);
 assert.equal(m.pricePerUnit({...sold,units:0}),null);
+assert.equal(m.pricePerAcre({...sold,acreage:10}),250000);
 assert.equal(m.compareComps('sold',{sort:'ppu'},false)(sold,{...sold,sale_price:null}),-1);
+assert.equal(m.compareComps('sold',{sort:'price'},false)({...sold,sale_price:1},{...sold,sale_price:2}),1);
+assert.equal(m.compareComps('sold',{sort:'price',dir:'asc'},false)({...sold,sale_price:1},{...sold,sale_price:2}),-1);
+assert.equal(m.compareComps('sold',{sort:'price',dir:'asc'},false)({...sold,sale_price:null},{...sold,sale_price:2}),1);
 assert.equal(m.compareComps('sold',{sort:'units',units:'100'},true)({...sold,units:100,_distance:10},{...sold,_distance:1}),-1);
-console.log('PASS comp layers, combined location and unit filters, listing modes, sale dates and sorts');
+const summary=m.summarizeComps([sold,{...sold,sale_price:3000000,units:100,cap_rate:8},{...sold,sale_price:null}],{units:'50',noi:'100000'});
+assert.equal(summary.count,3);assert.equal(summary.priced,2);assert.equal(summary.medianPpu,25000);assert.equal(summary.medianCap,8);
+assert.equal(summary.impliedByPpu,1250000);assert.equal(summary.impliedByCap,1250000);
+console.log('PASS comp layers, Excel unit/acre ranges and scoring, location, type, price, cap, sale-date windows, sorts both ways, summary medians');

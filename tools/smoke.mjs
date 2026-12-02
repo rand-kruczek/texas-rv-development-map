@@ -13,7 +13,8 @@ for (const [name, html] of [['index.html', index], ['base.html', base]]) {
 const checks = [
   ['same-origin base file', index.includes("fetch('./base.html'")],
   ['all four layer controls', ['devTab', 'impactTab', 'soldTab', 'listedTab'].every(id => base.includes(`id="${id}"`))],
-  ['comp filter controls', ['fcLocation', 'fcUnits', 'fcTolerance', 'fcSort'].every(id => base.includes(`id="${id}"`))],
+  ['comp filter controls', ['fcLocation', 'fcUnits', 'fcAcres', 'fcNoi', 'fcUnitLow', 'fcUnitHigh', 'fcAcreLow', 'fcAcreHigh', 'fcRating', 'fcSort', 'fcDir', 'fcPriced'].every(id => base.includes(`id="${id}"`))],
+  ['comp summary, picks and paging', ['compSummary', 'exportPicked', 'data-show-all', 'ratingPill'].every(name => base.includes(name))],
   ['CSV export and share controls', ['exportCsv', 'shareSearch'].every(id => base.includes(`id="${id}"`))],
   ['independent data-layer loading', base.includes('Promise.allSettled')],
   ['distance in marker details', index.includes('miles from searched property')],

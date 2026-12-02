@@ -43,6 +43,10 @@ After the browser check:
     set state='site_verified',site_evidence=:observed_details
     where id=:item_id;
 
+## Comp data notes
+
+texas_rv_sales_comps.property_type allows 'Land / Other' (land and non-park listings from the owner's on-market tracker). CoStar sales that were Under Contract / In Escrow are stored as record_type 'Sold' with listing_status 'Under Contract (CoStar)' or 'In Escrow (CoStar)' and no sale_date, so they appear in the calculator (matching the owner's Excel) but never in the 18-month closed-sale snapshot.
+
 ## Frontend integrity
 
 data-utils.js preserves null coordinates, validates Texas map bounds, pages in stable ID order, checks exact row counts and rejects repeated pages. Refresh failures retain the last good dataset and display a warning. Source counts/times appear above results and Refresh data reruns the reads.

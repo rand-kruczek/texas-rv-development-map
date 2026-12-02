@@ -22,6 +22,10 @@ Deploy this repository to the existing Vercel project `texas-rv-development-map`
 - Right-click the map to copy coordinates.
 - Export currently visible records as CSV and copy a shareable link to the current view.
 - Independent layer loading: a temporary failure in one data source does not hide records from the others.
+- Separate Sales Comps and On-Market Comps layers.
+- Comp calculator that mirrors the owner's Excel workbook: subject units (default range 0.5x-2x) and acres (0.5x-3x), Strong / Possible / Watch scoring (1 pt units, 1 pt land, 1 pt NOI or cap; 2 pts for units when acres are blank), summary medians ($/unit, cap, price, $/acre) and the implied subject value.
+- Comp filters for location (city / county / ZIP suggestions), property type (parks only by default; Land / Other optional), sale-date window, listing status, price range, minimum cap rate and priced-only, with sorting in either direction.
+- Pick comps with the checkbox on each card and export just the picked comps (with the subject row and scores) to CSV. Picks are remembered in the browser.
 
 
 ## Scan reliability
