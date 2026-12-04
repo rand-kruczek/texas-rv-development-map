@@ -31,3 +31,7 @@ Deploy this repository to the existing Vercel project `texas-rv-development-map`
 ## Scan reliability
 
 See [SCAN_WORKFLOW.md](SCAN_WORKFLOW.md) for mandatory staging, write, read-back, browser verification, retry and audit steps. Run `node tools/data-tests.mjs` alongside the static smoke check. Keep `data-utils.js` with the three HTML/CSS assets when deploying.
+
+## Deploying
+
+The Vercel project is connected to this repository: every push to `main` deploys to production at https://texas-rv-development-map.vercel.app/ automatically, and other branches get preview URLs. No manual uploads are needed.
