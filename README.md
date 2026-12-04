@@ -2,7 +2,7 @@
 
 Source for [texas-rv-development-map.vercel.app](https://texas-rv-development-map.vercel.app/).
 
-The site is a static map with three live data layers: RV/mobile-home developments, RV market impacts, and sales/for-sale comps. `index.html` loads the same-origin `base.html` and applies the existing map enhancements. `theme.css` adds the refreshed responsive presentation. Data remains in the existing Supabase project; this repository does not contain a private database key or a copy of the records.
+The site is a static map with three live data layers: RV/mobile-home developments, RV market impacts, and sales/for-sale comps. `index.html` is the whole application (markup, styles and script). `theme.css` and `layout-fix.css` add the responsive presentation, and `data-utils.js` holds the shared data and comp-calculator logic. Data remains in the existing Supabase project; this repository does not contain a private database key or a copy of the records.
 
 ## Run locally
 
@@ -12,7 +12,7 @@ Run `node tools/smoke.mjs` for a quick static check before deployment.
 
 ## Deploy
 
-Deploy this repository to the existing Vercel project `texas-rv-development-map`. Do not create a second project or change its public URL. Keep `index.html`, `base.html`, and `theme.css` together at the project root. The `.vercelignore` file excludes local tooling and development files.
+Deploy this repository to the existing Vercel project `texas-rv-development-map`. Do not create a second project or change its public URL. Keep `index.html`, `data-utils.js`, `theme.css` and `layout-fix.css` together at the project root. The `.vercelignore` file excludes local tooling and development files.
 
 ## Features
 

@@ -46,3 +46,16 @@ html[data-theme="dark"] .legend-close { color: #a9bfcc; }
   header { padding-top: 14px; padding-bottom: 12px; }
   .tabs { margin-top: 10px; }
 }
+
+/* Popup actions, sold pins, side heading (Dec 2026) */
+.pop-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px !important; padding-top: 9px; border-top: 1px solid #e2e8f0; }
+.pop .pop-btn, .pop-btn { display: inline-flex; align-items: center; padding: 5px 9px; border: 1px solid #cbd5e1; border-radius: 6px; background: #fff; color: #1d4ed8; font: 700 11px Inter, Arial, system-ui, sans-serif; text-decoration: none; cursor: pointer; }
+.pop-btn:hover { background: #eff6ff; }
+.pop-btn.pick-btn.on { background: #fffbeb; border-color: #f59e0b; color: #92400e; }
+.shape.square.sold-sq { background: #ea580c; }
+.sidehead-top { flex-direction: column; align-items: stretch; }
+.sidehead-top .side-actions { width: 100%; }
+.sidehead-top .side-actions button { flex: 1; }
+html[data-theme="dark"] .pop-actions { border-color: var(--line); }
+html[data-theme="dark"] .pop-btn { background: #203a4b; border-color: var(--line); color: #a5d3ff; }
+html[data-theme="dark"] .pop-btn.pick-btn.on { background: #3a3317; border-color: #b7791f; color: #fcd98a; }
