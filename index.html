@@ -316,7 +316,7 @@ async function loadData(){
  const labels=['developments','market impacts','comps'];const latest=Object.values(loadTimes).sort((a,b)=>b-a)[0];
  status.textContent=(latest?'Updated '+latest.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})+' · ':'')+arrays.map((a,i)=>a.length.toLocaleString()+' '+labels[i]+(failed.includes(sources[i][0])?' (refresh failed)':'')).join(' · ');
  const pending=arrays.flat().filter(p=>!MarketData.hasCoordinates(p)).length;
- if(pending)status.textContent+=' · '+pending.toLocaleString()+' without a map pin'+(center?' (hidden during a radius search)':' (still listed below)');
+ if(pending)status.textContent+=' · '+pending.toLocaleString()+' without a map pin';
  const category=els.fiCat.value;
  for(const p of imp){if(![...els.fiCat.options].some(o=>o.value===p.category)){const o=document.createElement('option');o.value=p.category;o.textContent=p.category;els.fiCat.appendChild(o)}}
  els.fiCat.value=category;
